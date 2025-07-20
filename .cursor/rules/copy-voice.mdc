@@ -1,0 +1,64 @@
+---
+description: Fluxline user-facing copy — plain, recruiter-readable project voice
+globs: src/components/**/*.tsx,src/app/layout.tsx,engine/sim/web/index.html,README.md,engine/README.md,engine/docs/**/*.md,SECURITY.md,CONTRIBUTING.md,AGENTS.md
+alwaysApply: false
+---
+
+# Fluxline copy voice
+
+Write like a person explaining a real project. The first reader is often a **tech recruiter or hiring manager** who has about ten seconds. A controls engineer can still find the tags, registers, and thresholds after that.
+
+## What Fluxline is (say this in plain words)
+
+Fluxline is a warehouse sorting line. Boxes ride a belt, four sensors measure each box, and the line pushes it into a lane. This repository has two matching pieces:
+
+- A **browser simulation** of the line (run the belt, watch sensors, see counts).
+- A **PLC program** in Structured Text for OpenPLC that uses the same sensors, lanes, faults, and warehouse-request rules.
+
+The **example run** is a recorded shift: 20 boxes, 12 warehouse requests. On request 8 the warehouse asked for the regular lane, the box was too tall, and the PLC sent it to the oversize lane instead.
+
+## Invariants
+
+- Keep thresholds, station IDs, register names, and counts from `hostblock.json` / tests.
+- Explain a term the first time it appears on a surface: PLC, OEE, Modbus, lane IDs.
+- Pair role + tag on first mention in a section: “scale (LC-04)”, “regular lane (L01)”.
+- Smallest edit that improves clarity.
+
+## Language
+
+| Use | Avoid |
+|-----|--------|
+| sorting line, conveyor, belt | sortation line platform, operator environment |
+| browser simulation, live line | faceplate, field program, reference implementation |
+| PLC, line controller | IEC 61131-3 application (unless the sentence is about the standard) |
+| warehouse system, warehouse request | supervisory release, host arbitration, WCS (unless defining it) |
+| override, sent to the oversize lane | veto at sequence 8, routing law prevails |
+| example run, recorded shift | reference commissioning shift, commissioning record |
+| GitHub, source code | “Reference implementation” as a mystery link |
+
+Do not write as if Fluxline were a commercial OEM product being sold. Do not hide that the public site is a simulation.
+
+## Do
+
+- Open with what the thing is and what a visitor can do.
+- Short sentences. Active voice. Everyday words first, tags second.
+- Keep numbers that earn trust: 165 mm, 2–12 kg, 20 boxes, 12 requests.
+- On the workbench, keep register names, but put a plain hint next to them.
+
+## Do not
+
+- Lead with jargon, standards numbers, or the sequence-8 story before the reader knows what the line is.
+- Stack three unexplained nouns in one sentence (“host arbitration”, “lane accounting”, “supervisory releases”).
+- Use AI tells: unifies, seamless, landscape, pivotal, “in order to”, rule-of-three slogans.
+- Use tutorial closers (“click here to learn”) or fake-enterprise closers (“before go-live”).
+- Repeat the request-8 override story in every section. Once in the intro, once where the recorded run is shown.
+
+## Self-check
+
+1. Could a recruiter say what Fluxline is after the first paragraph?
+2. Would you say this sentence out loud to a teammate?
+3. Is every acronym or tag explained the first time it appears?
+
+Plain timeline copy: `src/lib/walkthroughPlain.ts` (sync `PLAIN_WALK` in `engine/sim/web/index.html`).
+
+Host Block header: **Silkscreen** + `.fluxline-wordmark` (same face as site; smaller size in sticky bar).
