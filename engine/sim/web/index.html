@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxline request tester</title>
+<meta name="application-name" content="Fluxline">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b191b'/%3E%3Cg%20fill='none'%20stroke='%235eff88'%20stroke-width='5'%20stroke-linecap='round'%3E%3Cpath%20d='M8%2032%20H24'/%3E%3Cpath%20d='M24%2032%20C34%2032%2036%2026%2042%2020%20C44%2018%2048%2016%2056%2016'/%3E%3Cpath%20d='M24%2032%20H56'/%3E%3Cpath%20d='M24%2032%20C34%2032%2036%2038%2042%2044%20C44%2046%2048%2048%2056%2048'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Silkscreen:wght@400&display=swap" rel="stylesheet">
+<style>
+  /* Tokens aligned with showcase globals.css */
+  :root {
+    --deep-green-250: #819699;
+    --deep-green-300: #6a878a;
+    --deep-green-425: #283c40;
+    --deep-green-450: #1b2f33;
+    --deep-green-500: #112529;
+    --deep-green-600: #0e1f22;
+    --deep-green-700: #0b191b;
+    --deep-green-800: #061217;
+    --deep-green-900: #050c0d;
+    --bright-green-100: #c8ffd9;
+    --bright-green-200: #98feb8;
+    --bright-green-400: #65f292;
+    --bright-green-500: #5eff88;
+    --light-grey-500: #a3c0c8;
+    --live-red: #ff0015;
+    --live-amber: #f90;
+    --page: var(--deep-green-700);
+    --page-deep: var(--deep-green-800);
+    --panel: var(--deep-green-600);
+    --ink: #ffffff;
+    --ink-soft: var(--bright-green-100);
+    --ink-muted: var(--deep-green-300);
+    --accent: var(--bright-green-500);
+    --ok: var(--bright-green-400);
+    --line: var(--deep-green-450);
+    --line-soft: var(--deep-green-425);
+    --sans: "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+    --display: "Archivo", var(--sans);
+    --raster: "Silkscreen", "Courier New", monospace;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; color-scheme: dark; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 480px at 12% -10%, rgba(94, 255, 136, 0.07), transparent 55%),
+      var(--page);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  header.top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    padding: 18px clamp(24px, 4vw, 48px);
+    background: color-mix(in srgb, var(--page-deep) 92%, transparent);
+    border-bottom: 1px solid var(--line-soft);
+    backdrop-filter: blur(10px);
+  }
+  .brand { display: flex; flex-direction: column; gap: 6px; }
+  /* Same Silkscreen voice as site .fluxline-wordmark (scaled for header bar). */
+  .fluxline-wordmark {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-family: var(--raster);
+    font-weight: 400;
+    font-size: clamp(24px, 2.4vw, 32px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: unset;
+    text-rendering: geometricPrecision;
+  }
+  .brand h1.fluxline-wordmark {
+    font-size: clamp(24px, 2.4vw, 32px);
+    font-weight: 400;
+  }
+  .brand .sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .health {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+  .dot.up { background: var(--ok); box-shadow: 0 0 10px 2px rgba(101, 242, 146, 0.45); }
+  .dot.down { background: var(--live-red); box-shadow: 0 0 10px 2px rgba(255, 0, 21, 0.4); }
+
+  /* The token slot appears only when the engine refuses without one. */
+  .token-slot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .token-slot label { margin: 0; }
+  .token-slot input {
+    width: 200px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--deep-green-900);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+  .token-slot button {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--deep-green-500);
+    background: var(--deep-green-500);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: border-color 0.25s var(--ease-out-quint), transform 0.25s var(--ease-out-quint);
+  }
+  .token-slot button:hover { border-color: var(--accent); transform: scale(1.02, 1.04); }
+
+  main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: clamp(36px, 5vw, 64px) clamp(24px, 4vw, 48px) 96px;
+  }
+  .chapter {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .chapter .num, .chapter .label {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .chapter .label { color: var(--accent); }
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.7fr);
+    gap: 24px 40px;
+    align-items: end;
+    margin: 0 0 36px;
+  }
+  .intro p { margin: 0 0 12px; font-size: 16px; line-height: 1.6; color: var(--ink-soft); }
+  .scenario {
+    padding: 24px 28px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--panel) 88%, var(--accent) 12%);
+  }
+  .scenario p { margin: 0 0 12px; font-size: 16px; line-height: 1.65; color: var(--ink-soft); }
+  .scenario p:last-child { margin-bottom: 0; }
+  .scenario strong { color: var(--ink); font-weight: 600; }
+  .label-hint {
+    display: block;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    margin-top: 6px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+  .intro-side { padding-bottom: 6px; }
+  .intro .note {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+  @media (max-width: 860px) {
+    .intro { grid-template-columns: 1fr; }
+  }
+
+  .layout { display: flex; flex-direction: column; gap: 28px; }
+
+  aside.panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 28px 32px 24px;
+  }
+  .panel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 48px;
+  }
+  @media (max-width: 860px) {
+    .panel-grid { grid-template-columns: 1fr; }
+    aside.panel { padding: 22px; }
+  }
+  aside.panel h2 {
+    margin: 0 0 8px;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--ink);
+  }
+  aside.panel .hint { margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: var(--ink-muted); }
+
+  aside.panel label, label.field {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 16px 0 8px;
+  }
+  select, input[type="number"], input[type="password"] {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--deep-green-900);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  select option { background: var(--page-deep); color: var(--ink); }
+  select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }
+
+  .check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin: 18px 0 0;
+    text-transform: none;
+    letter-spacing: normal;
+    font-family: var(--sans);
+  }
+  aside.panel .check label {
+    margin: 0;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 14px;
+    font-family: var(--sans);
+    color: var(--ink-soft);
+  }
+  .check input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 12px 20px;
+    border: 1px solid var(--deep-green-500);
+    border-radius: 12px;
+    background: var(--deep-green-500);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.3s var(--ease-out-quint), border-color 0.3s var(--ease-out-quint), background 0.3s var(--ease-out-quint);
+  }
+  .btn:hover:not(:disabled) { transform: scale(1.02, 1.04); border-color: var(--accent); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn--primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--page-deep);
+    font-weight: 600;
+  }
+  .btn--primary:hover:not(:disabled) { border-color: var(--accent); }
+  .btn--ghost {
+    background: transparent;
+    color: var(--ink-muted);
+    border-color: var(--line);
+  }
+  .btn--ghost:hover:not(:disabled) { color: var(--ink); border-color: var(--accent); }
+
+  #results section, #bench section { scroll-margin-top: 96px; }
+  .empty {
+    border: 1px dashed var(--line);
+    border-radius: 18px;
+    padding: 48px 28px;
+    color: var(--ink-muted);
+    font-size: 16px;
+    text-align: center;
+    background: color-mix(in srgb, var(--panel) 60%, transparent);
+  }
+  .error {
+    display: none;
+    margin: 0 0 20px;
+    padding: 16px 18px;
+    border: 1px solid color-mix(in srgb, var(--live-red) 50%, transparent);
+    border-left: 3px solid var(--live-red);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--live-red) 12%, transparent);
+  }
+  .error.show { display: block; }
+  .error .title { font-weight: 600; margin: 0 0 4px; color: var(--ink); }
+  .error ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: var(--ink-soft); }
+
+  .statusline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    margin: 0 0 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .statusline b { color: var(--ink); font-weight: 500; }
+  .chip {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid var(--line);
+    font-weight: 500;
+  }
+  .chip--armed { color: var(--ink-muted); border-color: var(--line); }
+  .chip--accepted { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .chip--vetoed { color: var(--live-amber); border-color: color-mix(in srgb, var(--live-amber) 50%, transparent); }
+  .chip--refused, .chip--expired { color: var(--live-red); border-color: color-mix(in srgb, var(--live-red) 45%, transparent); }
+  .chip--host { color: var(--deep-green-250); }
+  .chip--line { color: var(--ink-soft); }
+
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line-soft); }
+  td:nth-child(2) { white-space: normal; }
+  th, td.mono, td.num { white-space: nowrap; }
+  th {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td .sub { display: block; font-size: 13px; color: var(--ink-muted); margin-top: 4px; font-family: var(--sans); text-transform: none; letter-spacing: normal; line-height: 1.45; }
+
+  .journal { list-style: none; margin: 0; padding: 0; font-size: 14px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--panel); }
+  .journal li {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .journal li:last-child { border-bottom: none; }
+  .journal .t {
+    color: var(--ink-muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    flex: none;
+    width: 72px;
+    text-align: right;
+  }
+  .journal .what { color: var(--ink-soft); font-family: var(--sans); font-size: 15px; letter-spacing: 0; text-transform: none; line-height: 1.5; }
+
+  .block { margin: 40px 0 0; }
+  .block > h2 {
+    margin: 0 0 8px;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-transform: none;
+    color: var(--ink);
+  }
+  .block > .blurb { margin: 0 0 16px; font-size: 15px; line-height: 1.6; color: var(--ink-muted); max-width: 72ch; }
+
+  .hist {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin: 8px 0 4px;
+    height: 160px;
+    padding: 18px 18px 12px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+  }
+  .hist .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
+  .hist .bar .fill { width: 100%; background: var(--accent); border-radius: 6px 6px 0 0; opacity: 0.9; }
+  .hist .bar .n { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; font-family: var(--mono); }
+  .hist .bar .lbl { font-size: 11px; color: var(--ink-muted); white-space: nowrap; font-family: var(--mono); letter-spacing: 0.04em; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 20px 0; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 20px;
+  }
+  .card .k { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+  .card .v { margin-top: 8px; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .card .s { margin-top: 6px; font-size: 13px; color: var(--ink-muted); }
+
+  footer.site {
+    border-top: 1px solid var(--line-soft);
+    padding: 28px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  a.cr-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  a.cr-link:hover { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1 class="fluxline-wordmark">FLUXLINE</h1>
+    <span class="sub">Warehouse request tester</span>
+  </div>
+  <div class="health">
+    <span class="dot" id="healthDot"></span>
+    <span id="healthText">checking connection</span>
+  </div>
+  <div class="token-slot" id="tokenSlot" hidden>
+    <label for="token" class="field">Engine token</label>
+    <input type="password" id="token" autocomplete="off" placeholder="paste the token">
+    <button type="button" id="tokenUse">Unlock</button>
+  </div>
+</header>
+
+<main>
+  <header class="chapter" aria-label="Section">
+    <span class="label">Requests</span>
+  </header>
+  <div class="intro">
+    <div class="scenario">
+      <p><strong>What this page is.</strong> A local tester for warehouse requests. It uses the same PLC logic as the program, without a real controller. One scan is 100&nbsp;ms.</p>
+      <p><strong>Example run.</strong> Twenty boxes, twelve requests. On request&nbsp;8 the warehouse asked for the regular lane (L01). Box 8 was too tall at the scale (LC-04), so the PLC sent it to the oversize lane (L03). Use <em>Run example shift</em> to load the same record shown on the site.</p>
+    </div>
+    <div class="intro-side">
+      <p>Write a request, step the PLC, and read the reply and registers below.</p>
+      <p class="note"><a class="cr-link" href="#" id="showcaseLink">Back to the site (port 3000)</a></p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="panel">
+      <div class="panel-grid">
+        <div class="panel-group">
+          <h2>Warehouse request</h2>
+          <p class="hint">The PLC reads this on the next scan and holds it until the scale (LC-04) measures a box.</p>
+          <label for="cSeq">Request number<span class="label-hint">CMD_SEQ. Use 8 for the example override.</span></label>
+          <input type="number" id="cSeq" value="1" min="1" max="32000">
+          <label for="cCode">Request type<span class="label-hint">CMD_CODE</span></label>
+          <select id="cCode">
+            <option value="release-override">Warehouse picks the lane</option>
+            <option value="per-law">Use the sorting rules</option>
+          </select>
+          <div class="pair">
+            <div>
+              <label for="cGate">Requested lane<span class="label-hint">CMD_GATE</span></label>
+              <select id="cGate">
+                <option value="1">1 — Regular L01</option>
+                <option value="2">2 — Steel L02</option>
+                <option value="3">3 — Oversize L03</option>
+                <option value="4">4 — Reject RJ</option>
+              </select>
+            </div>
+            <div>
+              <label for="cClass">Requested type<span class="label-hint">CMD_CLASS</span></label>
+              <select id="cClass">
+                <option value="0">0 — Unspecified</option>
+                <option value="1">1 — Standard</option>
+                <option value="2">2 — Metal</option>
+                <option value="3">3 — Oversize</option>
+              </select>
+            </div>
+          </div>
+          <div class="check">
+            <input type="checkbox" id="cWrite" checked>
+            <label for="cWrite">Send the request on the first scan</label>
+          </div>
+        </div>
+
+        <div class="panel-group">
+          <h2>Line inputs</h2>
+          <p class="hint">What the PLC sees on this step. If a box is on the scale, the PLC accepts or overrides the waiting request.</p>
+          <label for="lState">Line state</label>
+          <select id="lState">
+            <option value="RUN">RUN</option>
+            <option value="IDLE">IDLE</option>
+            <option value="INIT">INIT</option>
+            <option value="JAM">JAM</option>
+            <option value="ESTOP">ESTOP</option>
+          </select>
+          <label for="lClass">Box on the scale this scan<span class="label-hint">Measured type at LC-04</span></label>
+          <select id="lClass">
+            <option value="">No measurement</option>
+            <option value="1">Class 1 — Standard</option>
+            <option value="2">Class 2 — Metal</option>
+            <option value="3">Class 3 — Oversize</option>
+          </select>
+          <label for="lFlight">Boxes on the belt</label>
+          <input type="number" id="lFlight" value="1" min="0" max="32000">
+          <div class="check">
+            <input type="checkbox" id="lDrop">
+            <label for="lDrop">Stop the warehouse heartbeat (timeout test)</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn--primary" id="oneBtn" type="button">Run one scan</button>
+        <button class="btn" id="tenBtn" type="button">Run sixty scans</button>
+        <button class="btn btn--ghost" id="resetBtn" type="button">Reset</button>
+      </div>
+    </aside>
+
+    <section id="results">
+      <div class="error" id="error" role="alert"></div>
+      <div class="empty" id="empty">
+        No request yet. Set the controls above and run a scan to see registers and the event log.
+      </div>
+      <div id="report" hidden>
+        <div class="statusline" id="statusline"></div>
+        <div class="table-scroll"><table id="regTable"></table></div>
+        <section class="block">
+          <h2>Event log</h2>
+          <p class="blurb">PLC replies since reset, newest first. <strong>Override</strong>: the requested lane did not match the measurement. <strong>Expired</strong>: the warehouse heartbeat stopped while a request was waiting.</p>
+          <ul class="journal" id="journal"></ul>
+        </section>
+      </div>
+
+      <section class="block" id="benchBlock">
+        <h2>Example run</h2>
+        <p class="blurb">Twelve requests. Request&nbsp;8 is overridden because box 8 is too tall.</p>
+        <button class="btn btn--primary" id="benchBtn" type="button">Run example shift</button>
+        <div id="benchReport" hidden>
+          <div class="cards" id="benchCards"></div>
+          <section class="block">
+            <h2>Time from request to divert</h2>
+            <p class="blurb" id="benchLatencyNote"></p>
+            <div class="hist" id="hist"></div>
+            <div class="table-scroll" style="margin-top:12px"><table id="samplesTable"></table></div>
+          </section>
+          <section class="block">
+            <h2>What happened on requests 8 and 12</h2>
+            <ul class="journal" id="walkthrough"></ul>
+          </section>
+        </div>
+      </section>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <p>Fluxline request tester. Sukrut Nadigotti</p>
+</footer>
+
+<script>
+"use strict";
+
+// Every dynamic string is escaped before it reaches innerHTML.
+function esc(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function setHealth(up, text) {
+  document.getElementById("healthDot").className = "dot " + (up ? "up" : "down");
+  document.getElementById("healthText").textContent = text;
+}
+
+function busy(button, on, label) {
+  button.disabled = on;
+  button.textContent = on ? label : button.dataset.label;
+}
+
+function clearError() {
+  var box = document.getElementById("error");
+  box.className = "error";
+  box.textContent = "";
+}
+
+function showError(title, reasons) {
+  var box = document.getElementById("error");
+  var list = "";
+  if (reasons && reasons.length) {
+    list = "<ul>" + reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>";
+  }
+  box.innerHTML = "<p class='title'>" + esc(title) + "</p>" + list;
+  box.className = "error show";
+}
+
+function call(path, body) {
+  var headers = body ? { "content-type": "application/json" } : undefined;
+  var token = sessionStorage.getItem("fluxline-token");
+  if (token) {
+    headers = headers || {};
+    headers.authorization = "Bearer " + token;
+  }
+  return fetch(path, body ? {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(body)
+  } : (headers ? { headers: headers } : undefined)).then(function (response) {
+    setHealth(true, "tester online");
+    var retryAfter = response.headers.get("retry-after");
+    return response.json().catch(function () { throw { unparseable: true }; }).then(function (json) {
+      if (!response.ok) {
+        throw { problem: json, status: response.status, retryAfter: retryAfter };
+      }
+      return json;
+    });
+  }).catch(function (error) {
+    if (error && (error.problem !== undefined || error.unparseable)) {
+      throw error;
+    }
+    setHealth(false, "tester offline");
+    throw { problem: null };
+  });
+}
+
+function reportProblem(state) {
+  if (state && state.status === 401) {
+    document.getElementById("tokenSlot").hidden = false;
+    document.getElementById("token").focus();
+    showError("Token required.",
+      ["Paste engine token in header, then retry."]);
+    return;
+  }
+  if (state && state.status === 429 && state.retryAfter) {
+    showError("Rate limited. Retry in " + state.retryAfter + " s.",
+      ["Engine throttled this client."]);
+    return;
+  }
+  if (state && state.unparseable) {
+    showError("Unreadable engine response.", []);
+    return;
+  }
+  if (state && state.problem) {
+    showError(state.problem.title || "Request refused.",
+      [state.problem.detail].concat(state.problem.reasons || []).filter(Boolean));
+    return;
+  }
+  showError("Tester is offline. Start engine/sim/workbench.py, then retry.", []);
+}
+
+function chipFor(event) {
+  var label = event === "vetoed" ? "overridden" : event;
+  return "<span class='chip chip--" + esc(event) + "'>" + esc(label) + "</span>";
+}
+
+function scan(count) {
+  var command = null;
+  if (document.getElementById("cWrite").checked) {
+    command = {
+      seq: Number(document.getElementById("cSeq").value),
+      code: document.getElementById("cCode").value,
+      gate: Number(document.getElementById("cGate").value),
+      class: Number(document.getElementById("cClass").value)
+    };
+    if (!Number.isFinite(command.seq) || command.seq < 1) {
+      showError("CMD_SEQ must be 1 to 32000.", []);
+      return;
+    }
+  }
+  var lcRaw = document.getElementById("lClass").value;
+  var body = {
+    count: count,
+    state: document.getElementById("lState").value,
+    dropHeartbeat: document.getElementById("lDrop").checked,
+    inFlight: Number(document.getElementById("lFlight").value) || 0,
+    command: command,
+    lcClass: lcRaw === "" ? null : Number(lcRaw)
+  };
+  var button = count === 1
+    ? document.getElementById("oneBtn")
+    : document.getElementById("tenBtn");
+  clearError();
+  busy(button, true, "Scanning...");
+  call("/v1/scan", body).then(function (reading) {
+    try {
+      renderReading(reading);
+      // The next command needs a fresh tag: the edge detector keys on CMD_SEQ.
+      if (command) {
+        document.getElementById("cSeq").value = command.seq + 1;
+        // One write per check: a burst that follows (a piece at the cell,
+        // say) should not silently carry the next command with it.
+        document.getElementById("cWrite").checked = false;
+      }
+    } catch (renderFailure) {
+      showError("Could not render reading (see console).", []);
+      console.error(renderFailure, reading);
+    }
+  }).catch(function (state) {
+    reportProblem(state);
+  }).finally(function () {
+    busy(button, false, null);
+  });
+}
+
+function renderReading(reading) {
+  if (!reading || typeof reading !== "object" || !reading.registers) {
+    throw new Error("unexpected reading shape");
+  }
+  document.getElementById("empty").hidden = true;
+  document.getElementById("report").hidden = false;
+
+  var registers = reading.registers;
+  var order = ["HB_HOST", "CMD_SEQ", "CMD_CODE", "CMD_GATE", "CMD_CLASS",
+               "ACK_SEQ", "ACK_STATE", "ACK_GATE", "ACK_CLASS",
+               "HOST_STATE", "IN_FLIGHT", "HOST_ACKS"];
+  var rows = order.map(function (name) {
+    var register = registers[name] || {};
+    var value = register.value === null || register.value === undefined ? "n/a" : String(register.value);
+    if (name === "ACK_STATE" && value !== "n/a") {
+      value = value + ", " + esc(register.note);
+    }
+    var writer = name.indexOf("CMD_") === 0 || name === "HB_HOST" ? "host" : "line";
+    var writerLabel = writer === "host" ? "Warehouse" : "PLC";
+    return "<tr><td class='mono'>" + esc(register.addr || "") + "</td>" +
+      "<td><b>" + esc(name) + "</b><span class='sub'>" + esc(register.note || "") + "</span></td>" +
+      "<td class='num'>" + value + "</td>" +
+      "<td><span class='chip chip--" + writer + "'>" + writerLabel + "</span></td></tr>";
+  }).join("");
+  document.getElementById("regTable").innerHTML =
+    "<thead><tr><th>addr</th><th>word</th><th class='num'>value</th><th>writer</th></tr></thead><tbody>" + rows + "</tbody>";
+
+  var ackState = registers.ACK_STATE ? registers.ACK_STATE.value : 0;
+  var ackName = registers.ACK_STATE && registers.ACK_STATE.note ? registers.ACK_STATE.note : "armed";
+  document.getElementById("statusline").innerHTML =
+    "<span>scans run <b class='mono'>" + esc(reading.scans) + "</b></span>" +
+    "<span>each scan <b class='mono'>" + esc(reading.scanS) + " s</b></span>" +
+    "<span>watchdog <b class='mono'>" + esc(reading.watchdogS) + " s</b></span>" +
+    "<span>command " + (reading.armed ? chipFor("armed") : "<b>resolved</b>") + "</span>" +
+    "<span>host " + (reading.hostLive
+      ? "<b>live</b>"
+      : (reading.hostSeen ? "<b>stale</b>" : "<b>awaiting heartbeat</b>")) + "</span>" +
+    "<span>ack " + chipFor(ackName) + "</span>" +
+    (reading.alarmHostBit ? "<span>" + chipFor("refused") + " alarm bit 5 HOST_STALE</span>" : "");
+
+  var journal = reading.journal || [];
+  document.getElementById("journal").innerHTML = journal.length
+    ? journal.map(function (event) {
+        return "<li><span class='t'>" + esc(event.t_s) + " s</span>" +
+          chipFor(event.event) +
+          "<span class='what mono'>seq " + esc(event.seq) + ", gate " + esc(event.gate) + ", class " + esc(event.class) + "</span></li>";
+      }).join("")
+    : "<li><span class='t'></span><span class='what' style='color:var(--ink-muted)'>No ack writes yet. Write a command and run a scan.</span></li>";
+}
+
+function resetBlock() {
+  clearError();
+  busy(document.getElementById("resetBtn"), true, "Resetting...");
+  call("/v1/reset", {}).then(function (reading) {
+    renderReading(reading);
+    document.getElementById("cSeq").value = 1;
+  }).catch(function (state) {
+    reportProblem(state);
+  }).finally(function () {
+    busy(document.getElementById("resetBtn"), false, null);
+  });
+}
+
+// Keep in sync with src/lib/walkthroughPlain.ts
+var WHO_LABEL = { host: "Warehouse", line: "PLC", belt: "Line" };
+var PLAIN_WALK = [
+  "Warehouse asks: send the next box to the regular lane (L01).",
+  "PLC takes request 8 and waits for the scale (LC-04).",
+  "Box 8 reaches the scale. It is 165 mm or taller, so it is oversize.",
+  "PLC overrides the request and sends the box to the oversize lane (L03).",
+  "Oversize gate L03 opens, and the box leaves the belt.",
+  "Warehouse asks: send the next box to the steel lane (L02).",
+  "PLC takes request 12.",
+  "A metal box reaches the scale. Steel belongs on L02.",
+  "PLC accepts the request and sends the box to L02.",
+  "Steel gate L02 opens, and the box leaves the belt."
+];
+
+function set(text) {
+  return String(text).replaceAll(" -> ", " to ").replaceAll("!=", "!=");
+}
+
+function runBench() {
+  clearError();
+  busy(document.getElementById("benchBtn"), true, "Running shift...");
+  call("/v1/bench").then(function (figures) {
+    try {
+      renderBench(figures);
+    } catch (renderFailure) {
+      showError("Could not render bench output (see console).", []);
+      console.error(renderFailure, figures);
+    }
+  }).catch(function (state) {
+    reportProblem(state);
+  }).finally(function () {
+    busy(document.getElementById("benchBtn"), false, null);
+  });
+}
+
+function renderBench(figures) {
+  if (!figures || !figures.meta || !figures.latency) {
+    throw new Error("unexpected bench shape");
+  }
+  var meta = figures.meta;
+  var latency = figures.latency;
+  document.getElementById("benchReport").hidden = false;
+
+  document.getElementById("benchCards").innerHTML =
+    benchCard("Boxes", meta.pieces, "") +
+    benchCard("Requests", meta.releases, "") +
+    benchCard("Accepted", figures.verdicts.accepted || 0, "") +
+    benchCard("Overridden", figures.verdicts.vetoed || 0, "") +
+    benchCard("Mean time to divert", (latency.mean_ms / 1000).toFixed(2) + " s",
+      "min " + (latency.min_ms / 1000).toFixed(2) + " s, max " + (latency.max_ms / 1000).toFixed(2) + " s");
+
+  document.getElementById("benchLatencyNote").textContent =
+    "Seconds from the warehouse request until the box is pushed off the belt. Timeout " +
+    meta.watchdog_s + " s, scan " + meta.scan_ms + " ms, belt " + meta.belt_mms + " mm/s.";
+
+  var maxCount = Math.max.apply(null, latency.buckets.map(function (b) { return b.count; }).concat([1]));
+  document.getElementById("hist").innerHTML = latency.buckets.map(function (b) {
+    var height = Math.round((b.count / maxCount) * 80);
+    return "<div class='bar'><span class='n'>" + esc(b.count) + "</span>" +
+      "<div class='fill' style='height:" + Math.max(height, b.count ? 4 : 0) + "px'></div>" +
+      "<span class='lbl'>" + esc(b.label) + "</span></div>";
+  }).join("");
+
+  var rows = latency.samples.map(function (s) {
+    return "<tr><td class='mono'>" + esc(s.id) + "</td><td>" + esc(s.kind) + "</td>" +
+      "<td>" + chipFor(s.state) + "</td>" +
+      "<td class='num'>" + esc(s.ask) + " to " + esc(s.gate) + "</td>" +
+      "<td class='num'>" + esc(s.release_to_verdict_ms) + "</td>" +
+      "<td class='num'>" + esc(s.verdict_to_divert_ms) + "</td>" +
+      "<td class='num'>" + esc(s.release_to_divert_ms) + "</td></tr>";
+  }).join("");
+  document.getElementById("samplesTable").innerHTML =
+    "<thead><tr><th>Box</th><th>Type</th><th>Result</th><th class='num'>Lane asked → used</th>" +
+    "<th class='num'>To decision (ms)</th><th class='num'>To divert (ms)</th><th class='num'>Total (ms)</th></tr></thead><tbody>" + rows + "</tbody>";
+
+  document.getElementById("walkthrough").innerHTML = figures.walkthrough.map(function (row, i) {
+    var who = WHO_LABEL[row.who] || row.who;
+    var text = PLAIN_WALK[i] || set(row.what);
+    return "<li><span class='t'>" + esc(row.t_s) + " s</span>" +
+      "<span class='chip chip--" + (row.who === "host" ? "host" : row.who === "line" ? "line" : "accepted") + "'>" + esc(who) + "</span>" +
+      "<span class='what'>" + esc(text) + "</span></li>";
+  }).join("");
+}
+
+function benchCard(key, value, sub) {
+  var tail = sub ? "<div class='s'>" + esc(sub) + "</div>" : "";
+  return "<div class='card'><div class='k'>" + esc(key) + "</div><div class='v'>" + esc(value) + "</div>" + tail + "</div>";
+}
+
+document.getElementById("oneBtn").dataset.label = "Run one scan";
+document.getElementById("tenBtn").dataset.label = "Run sixty scans";
+document.getElementById("resetBtn").dataset.label = "Reset";
+document.getElementById("benchBtn").dataset.label = "Run example shift";
+
+document.getElementById("oneBtn").addEventListener("click", function () { scan(1); });
+document.getElementById("tenBtn").addEventListener("click", function () { scan(60); });
+document.getElementById("resetBtn").addEventListener("click", resetBlock);
+document.getElementById("benchBtn").addEventListener("click", runBench);
+
+// --- The token slot: shown only when the engine asks for one. ---
+
+function useToken() {
+  var value = document.getElementById("token").value.trim();
+  if (!value) return;
+  sessionStorage.setItem("fluxline-token", value);
+  document.getElementById("tokenSlot").hidden = true;
+  document.getElementById("token").value = "";
+  resetBlock();
+}
+document.getElementById("tokenUse").addEventListener("click", useToken);
+document.getElementById("token").addEventListener("keydown", function (event) {
+  if (event.key === "Enter") useToken();
+});
+
+(function () {
+  var showcase = document.getElementById("showcaseLink");
+  if (showcase) {
+    showcase.href = window.location.protocol + "//" + window.location.hostname + ":3000/#hosted";
+  }
+})();
+
+fetch("/health").then(function (response) {
+  setHealth(response.ok, response.ok ? "tester online" : "tester offline");
+}).catch(function () {
+  setHealth(false, "tester offline");
+});
+
+// Opening the workbench means taking the block from boot: a stale session
+// from a previous page would leave old CMD_SEQ edges and an old journal.
+call("/v1/reset", {}).then(function (reading) {
+  renderReading(reading);
+  document.getElementById("cSeq").value = 1;
+}).catch(function (state) {
+  // The engine is reachable but refused, or unreachable: both are worth
+  // saying, and a token refusal shows the unlock slot.
+  reportProblem(state);
+});
+</script>
+</body>
+</html>
