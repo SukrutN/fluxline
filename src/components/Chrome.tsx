@@ -5,12 +5,12 @@ import { scrollToId } from "@/lib/scroll";
 import { useLine, formatWallClock } from "@/lib/sim/store";
 
 const CHAPTERS = [
-  { id: "signal", num: "01", label: "Signal" },
-  { id: "line", num: "02", label: "The line" },
-  { id: "stations", num: "03", label: "Stations" },
-  { id: "ledger", num: "04", label: "Ledger" },
-  { id: "hosted", num: "05", label: "Host requests" },
-  { id: "unit", num: "06", label: "Operating rules" },
+  { id: "signal", label: "Overview" },
+  { id: "line", label: "Line" },
+  { id: "stations", label: "Sensors" },
+  { id: "ledger", label: "Stats" },
+  { id: "hosted", label: "Requests" },
+  { id: "unit", label: "Rules" },
 ];
 
 // ── wall clock ──────────────────────────────────────────────
@@ -80,31 +80,31 @@ function chapterPanel(
   const oee = Math.round(snap.oee.a * snap.oee.p * snap.oee.q * 1000) / 10;
   switch (id) {
     case "signal":
-      return { summary: "The demo and how to start it.", live: "Simulated end to end" };
+      return { summary: "What Fluxline is.", live: "Fluxline" };
     case "line":
       return {
-        summary: "The sorter you can run: four sensors, four gates, one pass.",
-        live: snap.estopped ? "E-stop latched" : snap.jammed ? "Jammed" : snap.running ? "Running" : "Standby",
+        summary: "Run the belt and watch boxes get sorted.",
+        live: snap.estopped ? "E-stop" : snap.jammed ? "Jam" : snap.running ? "Running" : "Stopped",
       };
     case "stations":
       return {
-        summary: "What each station reads, and the rule it feeds.",
-        live: `${snap.detected} items detected`,
+        summary: "The four sensors that measure each box.",
+        live: `${snap.detected} boxes seen`,
       };
     case "ledger":
       return {
-        summary: "Every count the line keeps, live while it runs.",
-        live: `OEE ${oee}%, ${snap.routed} routed`,
+        summary: "Speed, uptime, and where boxes went.",
+        live: `OEE ${oee}%`,
       };
     case "hosted":
       return {
-        summary: "The host's requests, and the rules that answer them.",
-        live: "Fixed shift replay",
+        summary: "A recorded run where the warehouse asked for the wrong lane.",
+        live: "Request 8 override",
       };
     case "unit":
       return {
-        summary: "The rules the program runs on real hardware.",
-        live: "github.com/SukrutN/fluxline",
+        summary: "How the line picks a lane, and where the code lives.",
+        live: "SukrutN/fluxline",
       };
     default:
       return { summary: "", live: "" };
@@ -120,6 +120,7 @@ function chapterPanel(
 export default function Chrome() {
   const [active, setActive] = useState("signal");
   const [hover, setHover] = useState<string | null>(null);
+  const [dockIdle, setDockIdle] = useState(false);
   const observed = useRef(false);
   const progressRef = useRef<HTMLSpanElement>(null);
   const snap = useLine();
@@ -140,6 +141,26 @@ export default function Chrome() {
       if (el) io.observe(el);
     }
     return () => io.disconnect();
+  }, []);
+
+  // The dock returns on the next input and folds away once the reader has
+  // stopped, so settled copy is never read through its blurred surface.
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => {
+      window.clearTimeout(timer);
+      setDockIdle(false);
+      timer = window.setTimeout(() => setDockIdle(true), 1500);
+    };
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    for (const name of events) {
+      window.addEventListener(name, wake, { passive: true });
+    }
+    wake();
+    return () => {
+      window.clearTimeout(timer);
+      for (const name of events) window.removeEventListener(name, wake);
+    };
   }, []);
 
   useEffect(() => {
@@ -164,7 +185,7 @@ export default function Chrome() {
 
   return (
     <>
-      <div className="anchors" aria-label="Chapters">
+      <div className="anchors" aria-label="Page sections">
         <button className="page-tab" onClick={() => scrollToId("signal")}>
           Fluxline
           <span className="underline" />
@@ -206,7 +227,10 @@ export default function Chrome() {
         )}
       </div>
 
-      <nav className="menu-pill" aria-label="Line controls">
+      <nav
+        className={"menu-pill" + (dockIdle ? " is-idle" : "")}
+        aria-label="Line controls"
+      >
         <span className="pill-logo">FLUXLINE&#174;</span>
         <StatusChip />
         <span className="pill-clock mono">
