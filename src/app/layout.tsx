@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Archivo, JetBrains_Mono, Silkscreen, Pixelify_Sans } from "next/font/google";
+import { Inter, Archivo, JetBrains_Mono, Pixelify_Sans } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import Chrome from "@/components/Chrome";
-import ConsolePanel from "@/components/ConsolePanel";
-import PointerGlow from "@/components/PointerGlow";
+import { silkscreenRaster } from "@/lib/fonts";
 
 // Open faces throughout; none licensed, none bundled: Inter (text),
 // Archivo (display), JetBrains Mono (code), Silkscreen and Pixelify Sans
@@ -24,38 +23,33 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
-const silkscreen = Silkscreen({
-  variable: "--font-silkscreen",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
-
 const pixelify = Pixelify_Sans({
   variable: "--font-pixelify",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Fluxline, a smart sorting line",
+  title: "Fluxline",
+  applicationName: "Fluxline",
   description:
-    "A sorting line with three lanes and a reject chute, simulated end to end in the browser. Four sensors read each item in one pass, the gates route it, and the ledger counts everything. The program that would run the real line is in this repository.",
+    "Fluxline is a warehouse sorting line: a live browser simulation plus a PLC program that sorts boxes by height, metal, and weight.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${archivo.variable} ${mono.variable} ${silkscreen.variable} ${pixelify.variable} h-full antialiased`}
+      className={`${inter.variable} ${archivo.variable} ${mono.variable} ${silkscreenRaster.variable} ${pixelify.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <SmoothScroll>
           <div className="preloader" aria-hidden="true">
-            <span>FLUXLINE</span>
+            <span className={`fluxline-wordmark ${silkscreenRaster.className}`}>
+              FLUXLINE
+            </span>
           </div>
           <div className="crt-sweep" aria-hidden="true" />
           <Chrome />
-          <ConsolePanel />
-          <PointerGlow />
           {children}
         </SmoothScroll>
       </body>

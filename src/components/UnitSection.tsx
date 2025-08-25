@@ -2,44 +2,42 @@
 
 import ClosingTheater from "@/components/ClosingTheater";
 import Reveal from "@/components/Reveal";
+import { silkscreenRaster } from "@/lib/fonts";
 
 const SPECS: Array<[string, React.ReactNode]> = [
   [
-    "Routing rules in this demo",
-    "A tall item goes to the oversize lane (L03), a steel item to the steel loop (L02), and an off-weight item to the reject chute (RJ). Everything else goes to the approved lane (L01). Those lanes and thresholds are this demo's configuration. On a real line you set your own, and the same rules carry them out.",
+    "Routing",
+    "At the scale (LC-04) the PLC checks height, then metal, then weight. 165 mm or taller goes to oversize (L03). Steel goes to L02. Under 2 kg or over 12 kg goes to reject (RJ). Everything else goes to the regular lane (L01). The limits live in engine/program/fluxline.st.",
   ],
   [
-    "Sensors in this demo",
-    "A photo-eye (PE-01) registers each item, a light curtain (HS-02) measures its height, an inductive probe (ID-03) checks it for steel, and a load cell (LC-04) weighs it. On a real line the controller reads whatever sensors you have once per item and hands the readings to the same rules.",
+    "Sensors",
+    "Photo-eye PE-01 sees the box, height sensor HS-02 measures it, metal probe ID-03 checks for steel, and scale LC-04 weighs it. The lane is chosen at the scale.",
   ],
   [
     "Gates",
-    "Each gate opens before its item arrives and never while an item passes, so nothing is clipped mid-gate. The demo runs four gates, and a real line runs as many as its lanes need.",
+    "RJ, L01, L02, and L03 are the push-off gates. Each gate opens early enough to be ready before the box arrives, so the pusher does not clip the box.",
   ],
   [
-    "Failure handling",
-    "You can inject a jam from the controls to test the line. If an obstruction sits longer than eight seconds, the watchdog latches the E-stop, and Reset clears it.",
+    "Faults",
+    "Use Simulate jam to block a sensor. If the jam lasts more than 8 seconds, the PLC trips the emergency stop. Reset clears a jam or E-stop so the belt can run again.",
   ],
   [
-    "The ledger",
-    "The ledger keeps overall equipment effectiveness (availability × performance × quality), items per rolling minute, per-lane counts, and a timestamped event journal.",
+    "Stats",
+    "The Stats section shows OEE, boxes per minute, counts per lane, and a timestamped event log while the belt runs.",
   ],
   [
-    "About this demo",
+    "Code",
     <span key="about">
-      This page runs one fixed configuration of Fluxline, a sorting-line
-      controller you set up for your own lanes, thresholds, and rules.
-      Fluxline itself runs the same rules on real hardware, and it is
-      available for free on{" "}
+      Browser simulation and PLC program:{" "}
       <a
         className="lede-link"
         href="https://github.com/SukrutN/fluxline"
         target="_blank"
         rel="noreferrer"
       >
-        GitHub
+        github.com/SukrutN/fluxline
       </a>
-      .
+      . The PLC code is Structured Text in engine/program/.
     </span>,
   ],
 ];
@@ -51,18 +49,14 @@ export default function UnitSection() {
         <Reveal>
           <div className="wide">
             <header className="chapter" data-reveal>
-              <span className="num">06</span>
-              <span className="label">Operating rules</span>
-              <span className="of">How the line is governed</span>
+              <span className="label">Rules</span>
             </header>
 
-            <div className="manifesto" style={{ maxWidth: 1180 }} data-reveal>
-              <p className="big">One rule runs the whole line.</p>
-              <p className="big">
-                The line reads the item, picks the lane, and the program{" "}
-                <span style={{ color: "var(--accent-soft)" }}>writes it down.</span>
-              </p>
-            </div>
+            <p className="section-lede" data-reveal>
+              How the line picks a lane, how the sensors are ordered, and what
+              happens when something jams. You can watch the same behavior on the
+              live line above.
+            </p>
 
             <div className="spec-table" data-reveal-stagger>
               {SPECS.map(([k, v]) => (
@@ -79,29 +73,20 @@ export default function UnitSection() {
       <ClosingTheater />
 
       <footer>
-        <div className="footer-snippets" aria-hidden="true">
-          <p className="s1">{`run(line) {
-  belt.start();
-  gates.arm();
-  ledger.open();
-}`}</p>
-          <p className="s2">{`oee = a * p * q;
-count(item) every pass;`}</p>
-        </div>
         <div className="foot-badge" aria-hidden="true">
-          <span className="chip-item">IEC 61131-3</span>
+          <span className="chip-item">IEC 61131-3:2025</span>
           <span className="chip-label">Structured Text</span>
         </div>
         <div className="wide foot-grid">
           <div>
-            <p className="signoff">
+            <p className={`signoff fluxline-wordmark ${silkscreenRaster.className}`}>
               FLUXLINE&#174;
               <br />
-              <span className="signoff-sub">Smart sorting line</span>
+              <span className="signoff-sub">Warehouse sorting line</span>
             </p>
           </div>
           <div className="mono" style={{ textAlign: "right", lineHeight: 2 }}>
-            <span>FLUXLINE&#174;. Smart sorting line</span>
+            <span>FLUXLINE&#174;</span>
             <small>
               <a
                 className="lede-link"
@@ -109,7 +94,7 @@ count(item) every pass;`}</p>
                 target="_blank"
                 rel="noreferrer"
               >
-                The controller program on GitHub
+                Source on GitHub
               </a>
             </small>
             <small>&#169; 2026 Sukrut Nadigotti</small>

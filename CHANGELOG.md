@@ -7,7 +7,25 @@ date it shipped on `main`, not the date its work started.
 
 ## [Unreleased]
 
+### Fixed
+- The fixed bottom control pill no longer covers reading copy. The hero lede
+  ended below the fold at a 718 px viewport, with its GitHub link out of
+  reach at the first stop, and the pill crossed the last rows of several
+  chapters. The hero, the chapter sections, and the footer now reserve space
+  for the pill, and the line's live caption was lifted clear of it. The dock
+  now folds away after 1.5 seconds without a click, key, touch, or scroll
+  input and returns on the next input, so settled copy is never read through
+  it. Checked by measuring the rendered boxes in the browser and by a
+  production visual pass.
+
 ### Changed
+- The operating rules and the closing statement state the capability
+  plainly instead of using manifesto lines. The closing statement names
+  this page as one worked example and says what a real line can set. The
+  search description no longer hedges about the controller program.
+- The README's references now carry verified links, the current IEC edition,
+  and a recent OEE review with its DOI; the Modbus link points at the
+  official specification. The footer chip carries the same edition.
 - The repository is pointed at from three places, no more. The hero
   lede becomes the plain professional sentence ("The controller program
   that runs on real hardware is available for free on GitHub"), and
