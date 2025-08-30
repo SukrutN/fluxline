@@ -1,90 +1,81 @@
-# Fluxline, a smart sorting line
+# Fluxline
 
 Live site: https://sukrutn.github.io/fluxline/
 
 [![CI](https://github.com/SukrutN/fluxline/actions/workflows/ci.yml/badge.svg)](https://github.com/SukrutN/fluxline/actions/workflows/ci.yml)
 
-A **3-way smart sorting line**, simulated end to end in the browser: four sensors, three gates, a reject chute, a watchdog, and its own operating ledger. The page runs one fixed configuration of it as a live demo in a deep green control room: bright green signal, mono micro-labels, a raster display sign-off, and a live plant clock.
+Fluxline is a warehouse sorting line. Boxes ride a belt, four sensors measure each box, and the line pushes it into a lane. This repo has two matching pieces: a browser simulation you can run, and a PLC program in Structured Text for OpenPLC that uses the same rules.
 
-> Phase 01 of 02: the **web line** (this repo's front). Phase 02 is the real **OpenPLC program** (IEC 61131-3 Structured Text for the OpenPLC Runtime). It lives at [`engine/`](engine/) in this repository, and both are available for free on GitHub.
+A warehouse system can ask the PLC to send the next box to a lane. The PLC still measures the box. If the request is wrong, the PLC ignores it and uses the measured lane.
 
-**Every item, sorted in a single pass**
+**Example run:** 20 boxes, 12 warehouse requests. On request 8 the warehouse asked for the regular lane (L01). The box was too tall, so the PLC sent it to the oversize lane (L03) instead.
 
----
+## How a box is sorted
 
-## The chapters
-
-| № | Chapter | What it does |
-|---|---------|--------------|
-| `01` | **Signal** | Hero, wordmark, live plant clock, status chip, marquee feed |
-| `02` | **The line** | The mounted simulation frame: canvas sorter, sensor LEDs, gate indicators, live captions, full controls (Run, Halt, E-stop, Reset, belt speed, item cadence, defect and jam injection) |
-| `03` | **Stations** | The four sensor rolls with live readouts and schematics |
-| `04` | **Ledger** | OEE ring (A×P×Q), rolling items/min sparkline, per-lane verdict journal, timestamped event stream |
-| `05` | **Host requests** | The supervisory host over Modbus: the release-to-divert histogram, the host command block at shift end, and a scan-by-scan walkthrough of one veto and one honored request |
-| `06` | **Operating rules** | The routing rules this demo runs, its sensors and gates, and what a real line sets for itself |
-
-A fixed chapter rail (left) and a difference-blended top chrome (wordmark,
-status, clock) persist across the page. Lenis drives smooth scrolling from
-the GSAP ticker; ScrollTrigger drives the reveals.
-
-## The routing law
-
-One pass down the belt, decided at the load cell (LC-04):
+The lane is chosen at the scale (LC-04), in this order:
 
 ```
-tall (≥ 165 mm)                →  L03, the oversize lane
-ferrous inductive signature    →  L02, the steel loop
-weight anomaly (<2 or >12 kg)  →  RJ, the reject chute
-otherwise                      →  L01, the approved lane
+height ≥ 165 mm                 →  L03 (oversize)
+steel detected                  →  L02 (steel)
+weight < 2 kg or > 12 kg        →  RJ (reject)
+otherwise                       →  L01 (regular)
 ```
 
-## The simulation
+## What’s in the repo
 
-- Fixed-step engine (`120 Hz`), deterministic items: `standard / metal / tall / offspec`
-- Stations: `PE-01 photo-eye`, `HS-02 height profile`, `ID-03 inductive probe`, `LC-04 load cell`
-- Cascade diverters with **pre-open lead logic**: gates arm before the item arrives
-- `E-STOP` latches everything (watchdog style). A jam outlives **8 s**, then the watchdog trips the stop; `RESET` absolves.
-- Metrics: availability (run vs. down seconds), performance (rolling vs. ideal rate), quality (`(routed − rejects) / routed`), rolling items/min history (1 Hz × 60)
-- Heartbeat: rAF-starved tabs are flagged `Watchdog re-sync` on return (visible when you tab away and back)
+| Path | Role |
+|------|------|
+| `src/` | Browser simulation: live line, stats, recorded warehouse requests |
+| `engine/program/` | PLC program in Structured Text |
+| `engine/sim/` | Digital twin, request-logic model, and tester on port 8092 |
+| `engine/docs/` | Wiring, Modbus map, setup, safety, architecture |
 
-## Stack
+## Documentation
 
-Next.js (App Router, typed routes), React 19, Canvas 2D, GSAP + ScrollTrigger, Lenis, TypeScript. **No backend, no keys, no accounts.** Telemetry lives in a tiny external store bridged to React at ~8 Hz; the canvas reads the engine at 60 fps.
+| Document | Contents |
+|----------|----------|
+| [engine/docs/01-io-map.md](engine/docs/01-io-map.md) | Sensors, solenoids, lamps |
+| [engine/docs/02-register-map.md](engine/docs/02-register-map.md) | Modbus registers |
+| [engine/docs/03-commissioning.md](engine/docs/03-commissioning.md) | Upload the program, run the twin, go live |
+| [engine/docs/04-safety.md](engine/docs/04-safety.md) | What the software E-stop is, and is not |
+| [engine/docs/05-architecture.md](engine/docs/05-architecture.md) | Scan model, sorting rules, how the site relates |
+| [engine/docs/06-host-block.md](engine/docs/06-host-block.md) | Warehouse request registers and the example run |
+| [SECURITY.md](SECURITY.md) | Threat model for the local tools |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | PR workflow and copy voice |
 
-## Run it
+## Run the site
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build (verified)
+npm run build
+npm run dev    # http://localhost:3000
 ```
 
-Keyboard: `Space` starts or halts the line, `X` trips the E-stop, `R` resets it (while the line section is in view). A QA handle exists at `window.__FLUXLINE` for scripted demos.
+On the line view: `Space` starts or stops the belt, `X` is the emergency stop, `R` resets after a fault.
 
-## Phase 02: the real controller
+## Run the request tester
 
-The web line is the storyboard: same station IDs, same routing law, same fault semantics. The Structured Text program (OpenPLC Runtime target) lives at [`engine/`](engine/). The layout mirrors this engine `PE-01…LC-04 → RJ·L01·L02·L03` one-to-one; its offline twin tests run in this repo's CI, and its seeded bench prints the hosted-line figures this site renders.
+```bash
+cd engine
+python sim/workbench.py    # http://localhost:8092
+```
+
+This page lets you send warehouse requests to the same PLC logic and replay the example run. It does not need a real PLC.
+
+## Stack
+
+Next.js, React 19, Canvas 2D, TypeScript. The line runs in the browser. The public site is not connected to a factory PLC.
 
 ## References
 
-- IEC 61131-3 — the standard for programmable controller languages; the
-  Structured Text program in [`engine/`](engine/) targets it on the OpenPLC
-  Runtime.
-- MODBUS Application Protocol Specification V1.1b3 — the register surface
-  the supervisory host speaks to the line.
-  <https://modbus.org/docs/Modbus_Application_Protocol_V1_1b3.pdf>
-- Nakajima, S. (1988). *Introduction to TPM.* Productivity Press — the
-  origin of overall equipment effectiveness (OEE = A × P × Q), the
-  ledger's headline figure.
+- IEC 61131-3:2025 — Structured Text target on OpenPLC Runtime
+- Modbus Application Protocol Specification V1.1b3 — holding registers used by the warehouse interface
+- Nakajima, *Introduction to TPM* — OEE (availability × performance × quality)
 
-## Media credits
+## Media
 
-The hero's ambient video loop (`public/media/hero-loop.mp4`) and the
-ledger scene file (`public/scene/ledger-scene.riv`) originate from
-ethiack.com and are included here for demonstration purposes; all rights
-remain with their originator. The scene file is currently unreferenced
-by the code.
+`public/media/hero-loop.mp4` — ethiack.com (demo rights with originator).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — [LICENSE](LICENSE).
